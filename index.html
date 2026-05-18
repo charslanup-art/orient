@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orient • Digital Map Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="icon" type="image/png" href="orient-logo (1).png">
+  <style>
+    :root {
+      --sidebar-width: 300px;
+      --primary: #0b1e3d;
+      --accent: #2563eb;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* --- Sidebar --- */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: #0b1e3d;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      transition: 0.3s;
+      z-index: 50;
+    }
+
+    .sidebar-header {
+      padding: 2rem;
+      background: white;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 10px;
+    }
+
+    .logo-svg {
+      width: 180px;
+      height: auto;
+    }
+
+    .sidebar-footer {
+      padding: 1.5rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 0.7rem;
+      color: rgba(255, 255, 255, 0.4);
+      text-align: center;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .developer-name {
+      font-weight: 800;
+      color: #60a5fa;
+      display: block;
+      margin-top: 0.4rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .sidebar-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 1rem;
+    }
+
+    .nav-group {
+      margin-bottom: 2rem;
+    }
+
+    .nav-label {
+      font-size: 0.65rem;
+      font-weight: 900;
+      color: #60a5fa;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      padding-left: 1rem;
+      letter-spacing: 1.5px;
+      opacity: 0.8;
+    }
+
+    .nav-item {
+      padding: 0.8rem 1.25rem;
+      border-radius: 1rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      margin-bottom: 0.4rem;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: white;
+      transform: translateX(5px);
+    }
+
+    .nav-item.active {
+      background: #2563eb;
+      color: white;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    .view-section {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      flex: 1;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    .view-section.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* --- Scrollable Area --- */
+    .scroll-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem 2rem 5rem;
+      /* Space for footer */
+      scroll-behavior: smooth;
+    }
+
+    /* --- Custom Scrollbar --- */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--muted);
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--primary);
+    }
+
+    /* Form Styles */
+    .form-card {
+      background: white;
+      padding: 3rem;
+      border-radius: 2rem;
+      border: 1px solid var(--border);
+      max-width: 600px;
+      margin: 4rem auto;
+      box-shadow: var(--shadow);
+    }
+
+    .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--primary);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 1rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent);
+    }
+
+    #app-content {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+    }
+
+    /* --- Main Workspace --- */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .search-hub-card {
+      background: white;
+      border-radius: 2rem;
+      padding: 2.5rem;
+      margin: 2rem;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .search-input-wrapper {
+      flex: 1;
+    }
+
+    .search-input-wrapper input {
+      width: 100%;
+      padding: 1.2rem 1.5rem;
+      border-radius: 3rem;
+      border: 1px solid var(--border);
+      font-size: 1.1rem;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    .search-input-wrapper input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.05);
+    }
+
+    .search-input-wrapper {
+      position: relative;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 1.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #e2e8f0;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .btn-action {
+      background: var(--primary);
+      color: white;
+      padding: 1.1rem 2.5rem;
+      border-radius: 3rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: 0.3s;
+      font-size: 1rem;
+    }
+
+    .btn-action:hover {
+      background: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(37, 99, 235, 0.2);
+    }
+
+    .stat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    .pill {
+      background: white;
+      border: 1px solid var(--border);
+      padding: 0.6rem 1.2rem;
+      border-radius: 3rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      color: var(--text);
+    }
+
+    .dashboard-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 2rem 2rem;
+    }
+
+    .workspace-split {
+      display: flex;
+      gap: 2rem;
+    }
+
+    .results-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .map-panel {
+      flex: 1.5;
+      background: white;
+      border-radius: 2rem;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      height: 650px;
+      position: sticky;
+      top: 0;
+      box-shadow: var(--shadow);
+      z-index: 10;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    .center-card {
+      background: white;
+      border: 1px solid var(--border);
+      padding: 2rem;
+      border-radius: 1.5rem;
+      transition: 0.3s;
+      cursor: pointer;
+      animation: slideUp 0.4s ease-out;
+    }
+
+    .center-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-5px);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .result-header {
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .result-header h2 {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--primary);
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sold-to-badge {
+      background: #eff6ff;
+      color: var(--accent);
+      padding: 0.3rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .area-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      max-height: 250px;
+      overflow-y: auto;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.02);
+      border-radius: 1rem;
+    }
+
+    .area-tag {
+      background: white;
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      transition: 0.2s;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    }
+
+    .footer-credits {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      left: var(--sidebar-width);
+      background: white;
+      padding: 1rem 2rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      z-index: 100;
+      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.8);
+    }
+
+    .area-tag.matched {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="app-content">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <svg version="1.1" class="logo-svg" viewBox="0 0 136 29.4">
+          <style type="text/css">
+            .st0 {
+              fill-rule: evenodd;
+              clip-rule: evenodd;
+              fill: #034EA2;
+            }
+
+            .st1 {
+              fill: #034EA2;
+            }
+          </style>
+          <g>
+            <polygon class="st0"
+              points="130.1,28.3 123.1,28.3 123.1,7.1 117.2,7.1 117.2,1.1 136,1.1 136,7.1 130.1,7.1 130.1,28.3" />
+            <polygon class="st0"
+              points="86.3,1.1 93.4,1.1 106.3,17.7 106.3,1.1 113.5,1.1 113.5,28.3 106.4,28.3 93.4,11.6 93.4,28.3 86.3,28.3 86.3,1.1" />
+            <polygon class="st0"
+              points="74.1,7.1 74.1,11.6 81.2,11.6 81.2,17.6 74.1,17.6 74.1,22.3 82.5,22.3 82.5,28.3 67,28.3 67,1.1 82.5,1.1 82.5,7.1 74.1,7.1" />
+            <polygon class="st0" points="63.3,28.3 56.2,28.3 56.2,1.1 63.3,1.1 63.3,28.3" />
+            <path class="st1"
+              d="M14.7,0C6.6,0,0,6.6,0,14.7c0,0.2,0,0.4,0,0.5l18.3-9.7v0v0v0L0.2,17c0.1,0.4,0.2,0.9,0.3,1.3L19.8,8L1,19.9 c0.1,0.3,0.3,0.7,0.4,1L23.6,9.2h0h0l0,0L2.3,22.6c0.2,0.3,0.4,0.6,0.6,0.9L22.7,13L4,24.8c0.3,0.3,0.6,0.6,0.9,0.9l19.2-10.2h0 l0,0v0l0,0L6.3,26.8c2.4,1.7,5.3,2.6,8.4,2.6c8.1,0,14.7-6.6,14.7-14.7C29.4,6.6,22.8,0,14.7,0z" />
+            <path class="st1"
+              d="M46.5,17.2c3.5-0.9,6-4.1,6-7.9c0-4.5-3.7-8.2-8.2-8.2h-1.4H42h-9.6v27.2h7.2V18.2l6.7,10.1h8.2L46.5,17.2z M41.8,13.3C41.8,13.3,41.8,13.3,41.8,13.3l-0.9,0c-0.5,0-1,0-1.5,0v-1V7.5v-1v0h0.2c0.2,0,0.5,0,0.8,0h1.3c1.9,0,3.4,1.5,3.4,3.4 C45.3,11.8,43.7,13.3,41.8,13.3z" />
+          </g>
+        </svg>
+      </div>
+      <div class="sidebar-content">
+        <div class="nav-group">
+          <div class="nav-label">Main Menu</div>
+          <div class="nav-item active" onclick="showDashboard()">📊 Dashboard</div>
+          <div class="nav-item" onclick="showAllAreas()">📍 All Areas List</div>
+          <div class="nav-item" onclick="showBranchDirectory()">🏢 Branch Directory</div>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">Network Management</div>
+          <div class="nav-item" onclick="showAddArea()">➕ Add New Area</div>
+          <div class="nav-item" onclick="showAddBranch()">🏪 Add New Branch</div>
+          <div class="nav-item" onclick="showBranchNumbers()">📞 Branch Numbers</div>
+          <div class="nav-item" onclick="showBranchEmails()">📧 Branch Emails</div>
+          <div class="nav-item" onclick="showBranchAddresses()">🏢 Branch Addresses</div>
+        </div>
+        <div id="sidebarNav"></div>
+      </div>
+      <div class="sidebar-footer">
+        DEVELOPED BY
+        <span class="developer-name">Arslan Naeem</span>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- DASHBOARD VIEW -->
+      <div id="view-dashboard" class="view-section active">
+        <div class="search-hub-card">
+          <div class="search-row">
+            <div class="search-input-wrapper">
+              <input type="text" id="searchInput" placeholder="Search 1500+ areas (e.g. Clifton, DHA, Gulberg...)"
+                oninput="handleSearch()">
+              <button class="clear-btn" id="clearBtn" onclick="clearSearch()">✕</button>
+            </div>
+            <button class="btn-action" onclick="handleSearch()">🔍 Find Branch</button>
+          </div>
+          <div class="stat-pills">
+            <div class="pill">🏢 <span id="stat-centers">0</span> Service Centers</div>
+            <div class="pill">📍 <span id="stat-areas">0</span> Total Mapped Areas</div>
+            <div class="pill">🏙️ <span id="stat-cities">0</span> Cities Covered</div>
+            <div class="pill" style="cursor: pointer; background: #10b981; color: white;" onclick="downloadKPI()">📥
+              Download Excel KPI</div>
+          </div>
+        </div>
+
+        <div class="scroll-container">
+          <div class="workspace-split">
+            <div class="results-panel" id="mainArea">
+              <div style="text-align:center; padding: 6rem 2rem; color: var(--muted);">
+                <h2 style="color: var(--primary); margin-bottom: 1rem; font-weight: 900;">Orient Branch Locator</h2>
+                <p>Search above to find branch details and pinpoint areas on the map.</p>
+              </div>
+            </div>
+            <div class="map-panel">
+              <div id="map"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ADD AREA VIEW -->
+      <div id="view-add-area" class="view-section">
+        <div class="form-card">
+          <h2 style="color: var(--primary); margin-bottom: 2rem; font-weight: 900; text-align: center;">➕ Add New Area
+            to Branch</h2>
+          <div class="form-group">
+            <label>Select Branch</label>
+            <select id="addAreaBranch" class="form-control" style="background: white;">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Area Name</label>
+            <input type="text" id="newAreaName" class="form-control" placeholder="e.g. Model Town Extension">
+          </div>
+          <button class="btn-action" style="width: 100%;" onclick="processAddArea()">✅ Add Area to Network</button>
+        </div>
+      </div>
+
+      <!-- ADD BRANCH VIEW -->
+      <div id="view-add-branch" class="view-section">
+        <div class="form-card">
+          <h2 style="color: var(--primary); margin-bottom: 2rem; font-weight: 900; text-align: center;">🏗️ Register New
+            Branch</h2>
+          <div class="form-group">
+            <label>Branch Name</label>
+            <input type="text" id="newBranchName" class="form-control" placeholder="e.g. Lahore Service Center 3">
+          </div>
+          <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div>
+              <label>City</label>
+              <input type="text" id="newBranchCity" class="form-control" placeholder="Lahore">
+            </div>
+            <div>
+              <label>Province</label>
+              <input type="text" id="newBranchProvince" class="form-control" placeholder="Punjab">
+            </div>
+          </div>
+          <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div>
+              <label>Sold-To ID</label>
+              <input type="text" id="newBranchSoldTo" class="form-control" placeholder="4000xxx">
+            </div>
+            <div>
+              <label>Work Center</label>
+              <input type="text" id="newBranchWC" class="form-control" placeholder="900xx">
+            </div>
+          </div>
+          <button class="btn-action" style="width: 100%;" onclick="processAddBranch()">🚀 Register Branch</button>
+        </div>
+      </div>
+
+      <!-- BRANCH NUMBERS VIEW -->
+      <div id="view-branch-numbers" class="view-section">
+        <div class="form-card">
+          <h2 style="color: var(--primary); margin-bottom: 2rem; font-weight: 900; text-align: center;">📞 Manage Branch
+            Numbers</h2>
+          <div class="form-group">
+            <label>Select Branch</label>
+            <select id="branchNumbersSelect" class="form-control" style="background: white;"
+              onchange="loadBranchNumbers()">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label>BM (Branch Manager) Number</label>
+            <input type="text" id="bmNumber" class="form-control" placeholder="e.g. 0300-1234567">
+          </div>
+          <div class="form-group">
+            <label>Supervisor Number</label>
+            <input type="text" id="supervisorNumber" class="form-control" placeholder="e.g. 0300-1234567">
+          </div>
+          <div class="form-group">
+            <label>SAP User Number</label>
+            <input type="text" id="sapUserNumber" class="form-control" placeholder="e.g. 0300-1234567">
+          </div>
+          <div class="form-group">
+            <label>Store In-charge Number</label>
+            <input type="text" id="storeInchargeNumber" class="form-control" placeholder="e.g. 0300-1234567">
+          </div>
+          <button class="btn-action" style="width: 100%;" onclick="saveBranchNumbers()">💾 Save Numbers</button>
+        </div>
+      </div>
+
+      <!-- BRANCH EMAILS VIEW -->
+      <div id="view-branch-emails" class="view-section">
+        <div class="form-card">
+          <h2 style="color: var(--primary); margin-bottom: 2rem; font-weight: 900; text-align: center;">📧 Manage Branch
+            Emails</h2>
+          <div class="form-group">
+            <label>Select Branch</label>
+            <select id="branchEmailsSelect" class="form-control" style="background: white;"
+              onchange="loadBranchEmails()">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label>BM Email</label>
+            <input type="email" id="bmEmail" class="form-control" placeholder="e.g. bm@orient.com.pk">
+          </div>
+          <div class="form-group">
+            <label>Supervisor Email</label>
+            <input type="email" id="supervisorEmail" class="form-control" placeholder="e.g. supervisor@orient.com.pk">
+          </div>
+          <div class="form-group">
+            <label>SAP User Email</label>
+            <input type="email" id="sapUserEmail" class="form-control" placeholder="e.g. sapuser@orient.com.pk">
+          </div>
+          <div class="form-group">
+            <label>Store In-charge Email</label>
+            <input type="email" id="storeInchargeEmail" class="form-control" placeholder="e.g. store@orient.com.pk">
+          </div>
+          <button class="btn-action" style="width: 100%;" onclick="saveBranchEmails()">💾 Save Email</button>
+        </div>
+      </div>
+
+      <!-- BRANCH ADDRESSES VIEW -->
+      <div id="view-branch-addresses" class="view-section">
+        <div class="form-card">
+          <h2 style="color: var(--primary); margin-bottom: 2rem; font-weight: 900; text-align: center;">🏢 Manage Branch
+            Addresses</h2>
+          <div class="form-group">
+            <label>Select Branch</label>
+            <select id="branchAddressesSelect" class="form-control" style="background: white;"
+              onchange="loadBranchAddresses()">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Branch Complete Address</label>
+            <textarea id="branchAddress" class="form-control" rows="3"
+              placeholder="Enter full branch address here..."></textarea>
+          </div>
+          <button class="btn-action" style="width: 100%;" onclick="saveBranchAddresses()">💾 Save Address</button>
+        </div>
+      </div>
+
+      <!-- ALL AREAS VIEW -->
+      <div id="view-all-areas" class="view-section">
+        <div class="search-hub-card">
+          <h2 style="color: var(--primary); font-weight: 900; margin-bottom: 0.5rem;">📍 Total Covered Areas</h2>
+          <p style="color: var(--muted);">Alphabetical list of all service regions mapped across Pakistan.</p>
+        </div>
+        <div class="scroll-container">
+          <div id="allAreasList"
+            style="column-count: 3; column-gap: 2rem; padding: 3rem; background: white; border-radius: 2rem; border: 1px solid var(--border); box-shadow: var(--shadow);">
+          </div>
+        </div>
+      </div>
+
+      <!-- BRANCH DIRECTORY VIEW -->
+      <div id="view-branch-directory" class="view-section">
+        <div class="search-hub-card">
+          <h2 style="color: var(--primary); font-weight: 900; margin-bottom: 0.5rem;">🏢 Branch Directory</h2>
+          <p style="color: var(--muted);">View all branch numbers, emails, and addresses.</p>
+        </div>
+        <div class="scroll-container">
+          <div id="branchDirectoryList"
+            style="display: flex; flex-direction: column; gap: 1rem; padding: 2rem; background: white; border-radius: 2rem; border: 1px solid var(--border); box-shadow: var(--shadow);">
+          </div>
+        </div>
+      </div>
+
+      <!-- FOOTER CREDITS -->
+      <footer class="footer-credits">
+        <div>© 2026 Orient Electronics. All Rights Reserved.</div>
+        <div style="font-weight: 800; color: var(--primary);">DEVELOPED BY: <span style="color: var(--accent);">ARSLAN
+            NAEEM</span></div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    let DATA = [
+      { id: 0, center: "Karachi Service center 1", soldTo: "4000142", workCenter: "90002", city: "Karachi", province: "Sindh", areas: ["Agra Taj Colony", "Akhter Colony", "Altaf Hussain Road", "Ancholi", "Ayesha manzil", "Azam Basti", "Azizabad", "Bahadurabd", "Baldia town", "Baloch colony", "Baraboard", "Barns Road", "Bath island", "Bufferzone", "Chanesar Goth", "Civil line", "Clifton", "Dalmia", "Defence View", "DHA Phase 1 KHI", "DHA Phase 2 KHI", "DHA Phase 3 KHI", "DHA Phase 4 KHI", "DHA Phase 5 KHI", "DHA Phase 6 KHI", "DHA Phase 7 KHI", "DHA Phase 8 KHI", "Dirg Rd", "Dohraji", "Fb Area All 1-14 Blocks", "FC Area", "Garden East", "Garden West", "Gharib Abad", "Gizri", "Golimaar", "Gulbahar", "Gulshan e iqbal Block 1", "Gulshan e iqbal Block 10", "Gulshan e iqbal Block 13", "Gulshan e iqbal Block 14", "Gulshan e iqbal Block 15", "Gulshan e iqbal Block 17", "Gulshan e iqbal Block 18", "Gulshan e iqbal Block 19", "Gulshan e iqbal Block 2", "Gulshan e iqbal Block 5", "Gulshan e iqbal Block 8", "Gulshan e iqbal Block 9", "Guru Mandir", "Hawks Bay", "Hijrat Colony", "Hill Park", "Hub Choki", "Hub River Road", "Hussainabad", "II Chandrigarh Road", "Jahangir Road", "Jamshed road", "JPMC", "Kaharadar", "Kala Board", "Karimabad", "Karsaz", "Katti pahari", "Kausar Niazi Colony", "KDA Scheme 1", "KECHS", "Kemari", "Khamosh Colony", "Khawaja Ajmer nagri", "Lal khoti", "Lalo Khait", "Liaqatabad", "Light house", "Lines Area", "Liyari", "Machar colony", "Mai Kolachi", "Mango peer Road (SITE)", "Mango pir", "Manzoor Colony", "Mehmoodabad", "Metha dar", "Moach goth", "Mohammad ali society", "Moosa Colony", "Muslimabad Kashmir Road", "Nagan Chorangi", "Navel colony", "Naya Nazimabad", "Nazimabad 1 to 7", "Neelam Colony", "New karachi", "New Town", "North karachi", "North Nazimabad", "Numaish", "Old Goli Maar", "Old Sabzi Mandi", "Orangi town", "PAF Base Faisal", "Pak Colony", "Parsi Gate", "Patel Para", "PECHS", "PIB Colony", "Qayumabad", "Railway Colony", "Ranchor Lane", "Saddar", "Shaheed-e-Milat Road", "Shahra Fasial Nursury", "Shair Shah", "Sharfabad", "Sher Shah Colony", "Shreen Jinnah Colony", "Siemans Chorangi", "Sirjani town", "Site Area", "Sohrab Goth", "Soldier bazar", "Stadium road", "Sultanabad", "Tariq Road", "Teasar town", "Teen Hatti", "test", "Tipu sultan road", "Up mor", "Usmanabad", "Waheedabad", "Yaseenabad"] },
+      { id: 1, center: "Karachi Service center-2", soldTo: "4000356", workCenter: "90022", city: "Karachi", province: "Sindh", areas: ["Abul hassan Asfani road", "Airport", "Al asif Square", "Al Falah Society Uc-07", "ALLAH wala town", "Askari 4", "Awami Colony", "Bahria town karachi", "Baqai university", "Bhitaiabad", "Bhutto Nagar Landhi", "Bilal colony", "Burmi Colony", "CA colony", "Cattle Colony", "Chakra Goth", "Darakshan Housing Socity", "Daud Colony", "DHA City", "Dhabeji", "Drigue Colony Uc-03", "Dumba goth", "Fb Area Block 22", "Future Colony", "Gadap", "Gharo", "Gulistan e johar", "Gulshan E Hadeed", "Gulshan e iqbal Block 10A", "Gulshan e iqbal Block 11", "Gulshan e iqbal Block 12", "Gulshan e iqbal Block 16", "Gulshan e iqbal Block 3", "Gulshan e iqbal Block 4", "Gulshan e iqbal Block 6", "Gulshan e iqbal Block 7", "Gulshan e jamal", "Gulshan e Kaneez Fatima", "Gulshan-e-Iqbal", "Gulzar Colony", "Gulzar Hijri", "Ibrahim Hydri", "Jafar e Tayyar", "Johar Mor", "Jonejo goth", "Kala Board", "Kathor", "Khawaja Ajmer Colony", "Khokarapar", "Korangi", "Korangi creek", "Korangi crossing", "Korangi industrial area", "Korangi residential areas", "Korangi town", "Landhi", "Landhi town", "Lucky cement", "Malir District", "Manshera Colony", "Maymar", "Mehran Town", "Millat town", "Model Colony", "Moinabad Uc-04", "Moria Goth Uc-05", "Mosmiat", "Muslimabad Colony Landhi", "Mustafa Taj Colony", "Muzaffarabad Colony", "Nasir Colony", "Nasir Jump", "Natha Khan Goth Uc-01", "New Sabzi mandi", "Pak Colony Uc-02", "Pehalwan goth", "Port Qasim", "Quaidabad", "Rehri Goth", "Reta Plot Uc-04", "Rifah Aam Uc-06", "Sachal goth", "Safoora Chorangi", "Saudabad", "Scheme 33", "Shah Faisal Town", "Shah latif town", "Shahra Fasial Wirless Gate", "Sherabad Colony", "Shirafi Goth", "Sohrab goth", "Staff Colony", "Steel Town", "Super Highway", "Thatta", "toll plaza", "Universty Road", "Zaman Town"] },
+      { id: 2, center: "Hyderabad Service center", soldTo: "4000152", workCenter: "90010", city: "Hyderabad", province: "Sindh", areas: ["Alaamdad Chowk", "Badin", "Dadu", "Digri", "Hala", "Hyderabad", "Jamshoro", "Khipro", "Kotri", "Kunri", "Matiari", "Matli", "Mehar", "Mirpurkhas", "Moro", "Naushahro Feroze", "Nawabshah", "Nouriabad", "Norani Basti", "Noukot", "Pangrio", "Qasimabad", "Sanghar", "Shahdadpur", "Shaheed Benazirabad", "Sujawal", "Tando Adam", "Tando Allahyar", "Tando Bago", "Tando Jam", "Tandoo Muhammad Khan", "Thandi Sarak", "Thatta"] },
+      { id: 3, center: "Sukkur Service center", soldTo: "4000151", workCenter: "90009", city: "Sukkur", province: "Sindh", areas: ["Adilpur", "Ahmed Abad", "Akri", "Amrot Shareef", "Arror", "Bagarji", "Bakhtiarabad Domki Bellpat", "Bakirani", "Bhag Narhi", "Bheria city", "Bundlee", "Chak", "Chondiko", "Daad Laghari", "Dandhi", "Deharki", "Dera Bugti", "Dera Murad Jamali", "Dhakan", "Dhamra", "Dingri", "Dokri", "Faqeerabad", "Faridabad", "Gambat", "Gandawah", "Garhi Yaseen", "Ghose Pur", "Ghotki", "Guddo", "Halani", "Hingorja", "Hingoro", "Jaffrabad", "Jampur", "Jecubabad", "Kamoo Shaheed", "Kandhkot", "Kandhra", "Kandyaro", "Karampur", "Karondi", "Kashmor", "Kathore", "Khairpur", "Khan wahan", "Khanpur", "Khanpur Mahar", "Kot Diji", "Lakhi Gulam Shah", "Larhkana", "Lodhra", "Madeji", "Madhagarh", "Malok Wali", "Mashori Shareef", "Meero Khan", "Mehrabpur", "Mirpurmathelo", "Mithiani", "Mithri", "Mohen Jo Daro", "Mutter Kot", "Nangreja", "Nao Kot", "Nasirabad", "Naudero", "Nirch", "Panuakil", "Pathan Goth", "Peer Jo Goth", "Peerwasan", "Piryalo", "Qambar", "Qubo Saeed Khan", "Ranipur", "Ratodero", "Reti", "Ripri", "Rohri", "Rustam", "Rustamabad", "Sachal Colony", "Salehpat", "Sangi", "Sangrar", "Sardar Ghar", "Shah Pur", "Shahdadcot", "Shikarpur", "Shoran", "Sibbi", "Sobho dero", "Soi", "Suhbat Pur", "Sultan Kot", "Tajal", "Talli", "Tandomasti", "Tangwani Morh", "Tharimirwah", "Tharushah", "Therhi", "Thikratho", "Thull", "Ubarho", "Usta Muhammad", "Warah", "Yaro Lund"] },
+      { id: 4, center: "Quetta Service center", soldTo: "4000251", workCenter: "90019", city: "Quetta", province: "Balochistan", areas: ["ABDUL GHAFOOR LEHRI", "AHMADOON", "AHMEDWAL", "ALI TOWN", "AMORI", "APPOZAI", "ASIABAD", "BALELI", "BALICHA", "BARKHAN", "BARSHORE", "BASIMA", "BELA", "BHAG", "BOSTAN", "BRAPCHA", "BUET", "BUKHTARABAD DOMKI", "BULEDA", "CHAGHI", "CHAMAN", "CHAMROK", "CHATTAR", "CHUTIALI SHAFIR", "CIVIC CENTRE HUB", "DALBANDIN", "DEAR MURAD JAMALI", "DERA ALLAYYAR", "DERA BUGTI", "DHADAR", "DIGARI", "DR.AZIZULLAH SALAKZAI", "DRINGARH", "DRUG", "DUKKI", "GADANI", "GANDAKHA", "GANDAWA", "GANJ MOHALLA", "GAWADAR", "HABIBABAD", "HAJI SHAHER", "HARNAI", "HAZAR GANGI", "HOSHAB", "HUB CHOWKI", "HURRAM ZAI", "INFANTORY SCHOOL", "JHAL MAGSI", "JIBRI", "JINNAH CAMP", "JINNAH TOWN, QUEETA", "JIWANI", "JOHAN", "KACH JAMAL BAGAR", "KALAT", "KALAT PETROL PUMP", "KALATUK", "KALWAN", "KANAK", "KARAKH", "KATAGARI", "KHAD KUCHA", "KHANOZAI", "KHARAN", "KHATTAN", "KHOST", "KHUDABANDAN", "KHUZDAR CANTT.", "KHUZDAR GPO", "KILLA ABADULLLAH", "KILLA SAIFULLAH", "KILLI ABDUL REHMANZAI", "KILLI ABDUR REHMAN ZAI", "KILLI MALAKYAR", "KILLI MINHAS", "KILLI TIRKHA", "KILLI VERCHOOM", "KIRDGAP", "KOH TAFTAN", "KOHLU", "KOLPUR", "KUCHLAK", "KUDDAN", "KUZDAR BAZAR", "LADGASHT", "LAKHRA", "LEHRI", "LORALAI CANTT.", "LORALAI GPO", "MAIWAND", "MAND", "MANJHI PUR", "MANJHO SHORI", "MANOCHAR", "MANZARI", "MASHKEY", "MASTUNG", "MASTUNG ROAD", "MEKHTAR", "MIANI BEACH", "MITHRI VILLAGE", "MOHSINABAD", "MOOLA", "MURGHA", "MUSA KEL", "MUSLIM BAGH", "NAG", "NAHAR KOT", "NASIRABAD", "NAWAN KILLI", "NICHARA", "NOKUNDI", "NUSHKI GPO", "ORMARA", "ORNACH", "PADAG", "PANJGUR", "PASNI", "PATAK", "PESHKAN", "PIDRAN", "PISHIN", "QAMAR-UD-DIN KAREZ", "QUETTA AIR PORT", "QUETTA GPO", "RAKHNI", "RAR KAN", "RARA SHAM", "RIND ALI", "SAMUNGALI", "SANNI", "SAR MALL", "SARANAN", "SARDAR CHANGEZ KHAN", "SARIAB", "SARIAB ROAD", "SATELLITE TOWN QUETTA", "SHAH KAREZ", "SHAHI TUMP", "SHARIGH", "SHERANI", "SHERANI BAZAR", "SIBI GPO", "SIBI PETROL PUMP", "SIBI RAILWAY COLONY", "SINJAWI", "SOHBAT PUR", "SOLO BULEDA", "SOMMIANI (WINDER)", "SORAB", "SORAB CROOS", "SORAB CROOS", "SORANGE", "STAFF COLLEGE QUETTA", "SUI GAS FIELD SIBI", "SURBANDAR", "TALLI", "TASAP", "TOOTAK", "TUMP", "TURBAT GPO", "UMERABAD GIDDER", "USTA MUHAMMAD", "UTHAL", "WADH", "WASHBOOD", "WASHUK", "YAK MACH", "ZEEDI", "ZEHRI", "ZHOB", "ZIARAT"] },
+      { id: 5, center: "Peshawar Service center", soldTo: "4000153", workCenter: "90011", city: "Peshawar", province: "Khyber Pakhtunkhwa", areas: ["Ahmad Abad", "Banu", "Bara Khyber Agency", "Bari Kot", "Batkhela", "Bunair", "Chakdara", "Charsada", "Charsada Road Peshawar", "chitral", "Dargai", "Darora", "DHA Peshawar", "Dir", "Hango", "Harichand", "Hayatabad", "Jahangira", "Karak", "Katlang", "Kohat", "Kuram Agency", "Lachi", "Landi Kotal", "Latmaber karak", "Lucky Marwat", "Maidan", "Mardan", "Marghuz", "Matta", "Mirali Waziristan", "Munda", "Nowshera", "Pabbi", "Peshawar", "Regi Model Town", "Rustam", "Sakhakot", "Saraye Nourang", "Shabqadar", "Sherghar", "Shewa Adda", "Swabi", "Swat", "Takht E Nasrati Karak", "Takhtbhai", "Tangi", "Thall", "Timargara", "Topi", "Tordair", "Umerzai", "University Town Peshawar"] },
+      { id: 6, center: "Lahore Service center 1", soldTo: "4000141", workCenter: "90001", city: "Lahore", province: "Punjab", areas: ["Abid market", "Al Jalil Garden", "Al Rehman Garden", "Altaaf colony", "Ameen Park", "Amir road", "Amir town", "Anarkali Bazar", "Androon Lahore", "Anmool hospital", "Ashfaq chok", "Askari 1", "Askari 10", "Askari 9", "Attoke Awan", "Awan town", "Ayub stadium", "Ayubia market", "Aziz Bhatti Town", "Badami Bagh", "Baddo Murade", "Baddo Pulli", "Baghbanpura", "Bahar shah road", "Baoo wala", "Barki", "Barki road", "Bassi mor", "Bata pur", "Batti chok", "Begum Kot", "Begum pura", "Bhadroo", "Bhagat pura", "Bhaseen village", "Bhekhiwaal mor", "Bilal gunj", "Bismillah Housing Scheme", "BRB canal", "Bund road", "Burj Attari", "Canal burg society", "Canal view society", "Chak 22", "Chamberlain Road", "Chauburgi", "China scheme", "Chungi dugaij", "Civil Line", "Combo colony", "Company bagh", "Daroghawala", "Data Nagar", "Dera Gujjran", "Dev samaj road", "DHA Phase 7 Lahore", "DHA Phase 8 Lahore", "Dhamkey", "Dharampura", "Faizpur Intercharge", "Farooqabad", "Faroze Watwa", "Farozwala", "Fateh garh", "Fatowala", "FGA colony", "Fortress stadium", "Gawalmandi", "GC University", "Ghang Road", "Ghari sahu", "Ghazi abad", "Ghazi Minara", "Ghazipur", "Girja chok", "GPO Chowk", "Green city", "Gujranwala road", "Gulshan ravi", "Gunj Bazar", "Hajvery Housing Scheme", "Hall road", "Hameed pura", "Hanjarwaal", "Harbanspura", "Harbanspura link road", "Hiran Minar", "Housing Colony", "Hudiara", "Ichra", "Imamia Colony", "Infentary road", "Iqbal town", "Islam pura", "Jallo", "Jandiyalla road", "Javed Nagar", "Jhaamkay", "Jinnah park", "Joeiyanwala More", "Jorra pull", "Kala Khatai Road", "Kala Shah Kaku Interchange", "Karim block", "Karim Park", "KhanPur", "Kharianwala", "Kharak Nala", "Ahmad Hassan Rd", "Kot abdul Malik", "krisahan nagar", "Kudlathi Mor", "Lahore Press Club Society", "Lakhodher", "Lakshami chowk", "Lalazar", "Larri adda", "Liaqat chok", "LOS Road", "Lower mall", "Machikay", "Mall of lahore", "Mall road", "Manawan", "Mandi Faizabad", "Mandiali", "Manhala", "Mansoorah", "MAO college", "Maraghzar", "Mayo Hospital", "Mazzang", "Mehmood Boti", "Mirzapur", "Mohni road", "Momin pura", "Moon market", "Mozang Chungi", "Mughal pura", "Muhalla peer bukhari", "Muslim town", "Mustafa town", "Nabi pura underpaas", "Nai Bhaini", "Nain Sukh", "Narang mandi", "Nain Sukh", "Narang mandi", "Narang mor", "Nawan kot", "Nazir Garden", "Old Officers Colony", "PAF colony", "Pakistan Mint", "Paragon city", "PCSIR Society Phase 1", "Peer ghazi road", "Phool Mandi", "Qila Lachman Singh", "Quaid e azam interchange", "Rachna Town", "Rail bazar", "Railway Road", "Ramgarh", "Rana Bhatti Town", "Rana Town", "Rangers Headquarters", "Rasheed pura", "Rasool park", "Ravi road", "Sabzazar", "Sabzi mandi", "Sacha Soda", "Saddar gol chakar", "Saggian By Pass", "Salamat pura", "Saman Abad", "Sanda", "Sant Nagar", "Sarfaraz raffique road", "Scheme mor", "Server road", "Shad bagh", "Shadi Pura", "Shadmaan", "Shahalam Market", "Shahdrah Town", "Shahjamal", "Shahnoor studio", "Shalamar Bagh", "Shalimar link road", "Sham nagar", "Shamma", "Sharaqpur", "Shareef Pura", "Sharif Colony", "Sheikh zaid hospital", "sheikhupra bypas", "Sheran wala", "Shikhupura", "Siddiqia Colony", "Sikandarabad", "Sodiwal", "Suk nehar", "Sultan pura", "Swami nagar", "Tajbagh", "Tajpura", "Tariddewala", "Tech society", "Temple road", "Thikriwala", "Thoker niaz baig", "Timber market", "Tufail road", "UET", "Upper mall", "Wahdat town", "Wahga", "Wahga Border", "Waris road", "Yateem khana", "Younus road", "Zarar shaheed road"] },
+      { id: 7, center: "Lahore Service center 2", soldTo: "4000166", workCenter: "90015", city: "Lahore", province: "Punjab", areas: ["Adda Plot, Raiwind Road", "Air Port Road Towards Bhatta Chowk & Ghazi Road", "Ashian Road", "Askari 2,3,5,8 & 11", "Badian Road", "Bahria Town", "Barkat Market", "Bhai Pheru", "Cavalary Ground", "Chung", "Chungi Amer sidhu", "DHA Phase 1", "DHA Phase 10", "DHA Phase 11", "DHA Phase 12", "DHA Phase 2", "DHA Phase 3", "DHA Phase 4", "DHA Phase 5", "DHA Phase 6", "DHA Phase 9", "DHA Rehber", "EME", "EME (All Canal Road Socities)", "Faisal town", "Fazaia Housing", "Ferozpur Road from Canal towards Kasur", "Garden Town", "Green Town", "Gulberg", "Izmir Town", "Johar town", "Jubilee Town", "Kahna", "Kalma Chowk", "Kasur", "Khudian Khas", "Kot Lakhpat", "Kot Radha kishan", "Lake city", "Mandi Usman Wala", "Manga Mandi", "Marraka", "Model town", "Mohlanwal", "MUSTAFA ABAD LALYANI", "Nadirabad", "New Garden Town", "NFC", "Nishat Colny", "Park View", "PCSIR Phase 2", "Phool Nagar", "Punjab Society", "Qainchi", "RA Bazar", "Raiwind", "Raiwind road", "Shah di Khooi (Campus stop)", "Sukh Chain garden", "Sundar", "Thokar towards Park View and onword", "Town Ship", "Valancia Town", "Walton", "Wapda Town"] },
+      { id: 8, center: "Bahawalpur Service center", soldTo: "4000145", workCenter: "90005", city: "Bahawalpur", province: "Punjab", areas: ["Chak 100 6R", "Chak 101 DB", "Chak 103 DB", "Chak 106 DB", "Chak 107 DB", "Chak 111 DB", "Chak 113 DB", "Chak 115 DB", "Chak 12 Morr", "Chak 121 DRB", "Chak 13 Stop", "Chak 143 DB", "Chak 20 DRB", "Chak 23 BC", "Chak 24 BC", "Chak 25 BC", "Chak 326 adda", "Chak 340 Adda", "Chak 43 DB", "Chak 46 Mor", "Chak 53 DB", "Chak 56 DB", "Chak 86 Mor", "Chak 86 Morr", "Chak 89 DB", "Adam Sahaba", "Adam Wahen", "Adda 13 Soling", "Adda 137 6R", "Adda 42", "Adda Jindu Peer", "Adda Mubarakabad", "Adda Muhammad Pur", "Adda Permit", "Adda Rasafa", "Adda Rasheedabad", "Adda Shahbaz Wala", "Adda Shaheedan", "Adda Sokar", "Addar Rafiqabad", "Ahmedpur East", "Allah Walaya Chowk", "Ameerpur Sadat", "Ameerur Station", "Aray wahen Chowk", "Badli Sharif", "Bakshan Khan", "Bangla Yateem Wala", "Basera", "Basti Bindor", "Basti Latki", "Basti Malook", "Basti Nooray Wali", "Batliyan", "Chak 100 M", "Chak 145P", "Chak Khattan", "Chak Pakka", "Cham Morr", "Chandrami", "Channi Goth", "Chishtiyan", "Chit Nahar", "Choona wala", "Chowk Bahadarpur", "Chowk Battha", "Chowki Masti", "Danwara", "Daranwala", "Dhanot", "Donga Bonga", "Faqeerwali", "Fatehpur Panjabian", "Feroza", "Foartabbas", "Ganwar Shah", "Gullan Hatti", "Hamza Sugar Mill", "Haroonabad", "Hasilpur", "Hateji", "Haveli Naseer Khan", "Head 7 R", "Head Rajkan", "Iqbalabad", "Jalal Abad", "Jalla Arain", "Jamal Pur", "Jetha Bhatta", "Keror Morr", "Khairpur Tamewali", "Khanpur", "Khichiwala", "Kotla Musa Khan", "Kotli Morr", "Kulab", "Kuthri Banglaw", "Lail Pur", "Liaqatpur", "Lodhran", "Machi Goth", "Makhdoom Ali", "Mandi Latifabad", "Mansoora Chowki", "Maroot", "Mithra Banglaw", "Mubarak pur", "Mubarakpur", "Muhammad Panah Mor", "Mujaldi wala", "Mukhdi Adda", "Nathay Wala", "Naya Adda", "NoorPur", "Peer Jewan Chowk", "Pull 60 Hazar", "Pull Chorwah", "Pull Dawa", "Pull Gopal", "Pull Mansoor", "Pull Massa Kotha", "Puniyan Banglaw", "Qaimpur", "Rahim Yar Khan", "Rangpur", "Rukan Pur", "Sadiqabad", "Sadiqwala", "Saeedan Wala", "Samma Satta", "Sardar Garh", "Sehja", "Shahi Wala", "Shanal", "Stop 311", "Tailwala", "TajGarh", "Tranda Siwae Khan", "Yazman", "Zahirpeer"] },
+      { id: 9, center: "Multan Service center", soldTo: "4000144", workCenter: "90004", city: "Multan", province: "Punjab", areas: ["17 kassi", "19 Kasi", "8 Kassi", "Abdul Hakim", "Add Band Bosan", "Add Pakki Pull", "Adda 12 Meel", "Adda 5 Faiz", "Adda Billiwal", "Adda Bolcha", "Adda Laar", "Adda Man Kot", "Adda Nawab Pur", "Ahmad Pur Seyal", "Alam Pur", "Ali Pur", "Alodhy Wali", "Bahawal Pur Sukhan", "Bangla More", "Baseera", "Basti Chakker", "Basti Sarghani", "Bsati Ratta", "Bub More", "Buch More", "Budhla Sant", "Check Norang Shah", "Chobabra Adda", "Choparhatta", "Chowk Azam", "Chowk Makwal", "Chowk Qurshi", "Chowk Server Shaheed", "Daira Din Panah", "Dajjal", "Dera Ghazi Khan", "Dhori Adda", "Dokota", "Dunyapur", "Ehsan Pur", "Fatahpur", "Fazil Pur", "Galywal", "Garh More", "Garha More", "Hasina Chowk", "Head Muhammad Wala", "Hira Adda", "Jahanian", "Jalal Pur Pir Wala", "Jampur", "Jatoi", "Jhangra", "Jhok Wains", "Jowana Bangla", "Kabirwala", "Kacha Khuh", "Kachi Paki", "Kala City", "Karlar Wali", "Karoor Lali Esain", "Khair Pur Sadat", "Khan Garh", "Khan Pur Baga Share", "Khan Pur Qasia", "Khanewal", "Khorar Adda", "Kokarhatta", "Kot Addu", "Kot Chutta", "Kot Islam", "Kot Rabnawaz", "Kot Sultan", "Kotls Haji Shah", "Lagar Sarye", "Layyah", "Lothur", "Lutfabad", "Makhdoom Rashid", "Malsi", "Mani Sial", "Marah Share", "Mardan Pur", "Matti Tall", "Meer Harzar Khan", "Meetla Chowk", "Mehmood Kot", "Mian Channu", "Moza Rasool Pur", "Muradabad", "Muzaffar Grah", "Muzaffarabad", "Nag Shah", "Nawanshahr", "Neahly Wal", "Pahar Pur", "Pathan Hotel", "Peer Adil", "Peer Jagi More", "Pull 14", "Pull Baghar", "Pull Khalid", "Pull Qamar", "Pull Rango", "Qadir Pur Raan", "Qasba Gujrat", "Qasba Merral", "Qasim Bela", "Qaya Pur", "Qaziabad", "Raja Pur", "Raja Ram", "Rajan Pur", "Rang Pur", "Riazabad", "Rifiqabad", "Rohailain Wali", "Sabiri Adda", "Sakhi Sarwar", "Saly Meh", "Sanawan City", "Sardar Pur", "Say Sidhu", "Seat Pur", "Shadan Lund", "Shah Jamal", "Shah Pur Rana Nagar", "Shah Sadar Din", "Share Shah", "Sher Sultan", "Shujhabad", "Sikandrabad", "Sokarr", "Tatay Pur", "Tiba Sultan Pur", "Tibbi Qasrani", "Tounsa Sharif", "Tulamba", "Wasandy Wali", "Wohwa"] },
+      { id: 10, center: "Sargodha Service Center", soldTo: "4000150", workCenter: "90008", city: "Sargodha", province: "Punjab", areas: ["Bhabra", "Bhakkar", "Bhalwal", "Bhera", "Dahood Khail", "Darya khan", "Dera Ismail Khan", "Draban kalan DIK", "Easakhail", "Jandanwala", "Jhwaryan", "Kaloorkot", "Kamarmashani", "Kotmomin", "Kundian (Cheshma)", "Lalian", "Malakwal", "Mianwali", "Mosakhail", "Pahar Pur DIK", "Piplan", "Roda Thal", "Sargodha", "Shahpur", "Shaiwal", "Silanwali", "Siyal More", "Skindrabad"] },
+      { id: 11, center: "Faisalabad Service center", soldTo: "4000149", workCenter: "90007", city: "Faisalabad", province: "Punjab", areas: ["18 Hazari", "Bohana", "Chak Jhumra", "Chniot", "Faisalabad", "Faisalabad Local", "Gojra", "Haiderabad thal", "Jalalpur bhatiyan", "Jaranwala", "Jhang", "Kamalia", "Khan Ka dogra", "khider wala", "Khurianwala", "Mamu Kanjan", "Manawala", "Mureed wala", "Nankana Sab", "Paisnera", "Pindibhatiyan", "Pir Mehal", "rodu sultan", "Safdara Abad", "Sangla hill", "Satyana", "Shahkot", "Shorkot cantt", "Shorkot city", "smundari", "Tandlianwala", "toba tak sing"] },
+      { id: 12, center: "Sahiwal Service center", soldTo: "4000147", workCenter: "90006", city: "Sahiwal", province: "Punjab", areas: ["Arif Wala", "Bahawal Nagar", "Baseer pur", "Burewala", "Chichawatni", "Chunian", "Depalpur", "Gaggomandi", "Ghazia Abad", "Habib Abad", "Harrapa", "haveli Lakha", "Hujra shah", "Kameer", "Kangan Pur", "Kassowal", "Mandi Ahmad Abad", "Michcnabad", "Micload Gunj", "Okara", "Okara cantt", "Pak Pattan", "Pattoki", "Phool Nagar", "Qaboola", "Renala Khurd", "Sahiwal", "Theing More", "Vehari"] },
+      { id: 13, center: "Jhelum Service center", soldTo: "4000146", workCenter: "90014", city: "Jhelum", province: "Punjab", areas: ["Asria Road Jhelum", "Awaneya Road", "Barnala AK", "Bilal Town", "Chak Akram", "Chak Dolat Road", "Chak jamal Road", "Chaksawari AK", "Charhoi AK", "Chotala Road", "City Housing", "Civil Line", "Dhanyala Road", "Dina City", "Dinga City", "Domeli", "G T Road Jada", "G T S Chowk", "Gojra", "Grand City", "Gujrat", "Gulshan Town", "IslamPura Road", "Jalalpur Jattan", "Jatlan AK", "Jhelum Cant", "Kala Gujran", "Kantreli Road", "Kaod Kala Road", "Kareem Pur Road", "Khari Shareef Road", "Kharian City", "Khotha Purana Road", "Khui Ratta AK", "Kotla Arab Ali Khan", "Kotli Ak", "Kotli Allah Yaar Road", "Lala Musa", "Langer Pur Road", "Laota Mota Mor", "Major Akram Shaheed road", "Mandi Bahuldin", "Mangowal", "Mehndi Shah Road", "Mirpur Azad Kashmir", "Mohra Kareem Bakhash", "Naangi Mirpur", "Phalia", "Pinan Wal", "Pind Dadan Khan", "Railway Road Jhelum", "Rathian", "Rohatas Road", "Sanghui", "Saraye Alamgir", "Shadab Road", "Shamsh pur road", "Shandar Chowk", "Suleman Paris", "Tata Pani AK", "Thathi Gujran Road", "West Colony Road"] },
+      { id: 14, center: "Rawalpindi Service center", soldTo: "4000143", workCenter: "90003", city: "Rawalpindi", province: "Punjab", areas: ["Abbottabad", "Ali pur Frash", "Attock city", "Bara kahu", "Batagram", "Behria Enclave", "Behria town Phase 1 to 8", "CBR Town", "Chaklala", "Chakri road", "Chakshahzad", "Chakwal", "Choa syedan shah", "Dandai besham", "Daultala", "DHA Phase 1 to 7", "Dhamiyal", "Fateh Jung", "Gharibabad", "Ghazi", "Ghouri Town Phase 1 to 7", "Gilgit", "Gujarkhan", "Gulberg town", "Gulzar e Quaid", "Hajira", "Haripur", "Hassan Abdal", "Havailian", "Hazro", "Idyala road", "Islamabad", "Jand Basal", "Janda Chichi", "Jund", "Kahuta", "kakpul", "Kamra", "Khayaban e sir syed", "Lalazar", "lawa", "Lehtrar Road", "Mansehra", "Model town Humak", "Morgah", "Murree", "Muzaffarabad", "Naseerabad", "Oghi", "Pakistan Town", "Peer Wadhai", "Peshawar road", "Pindi ghaib", "PWD", "Raja Bazar", "Rawlakot", "River Garden", "saddar", "Satellite Town", "Sector D-12 to D-17", "Sector F-5 to F-18", "Sector G-5 To G-15", "Sohan", "Talagang", "Tench bata", "Westeridge"] },
+      { id: 15, center: "Gujranwala Service center", soldTo: "4000154", workCenter: "90012", city: "Gujranwala", province: "Punjab", areas: ["Abdullah Town", "Abu‑Bakar Garden", "Adnan Garden", "Aghosh Town", "Ahmad Park", "Al barak Garden", "Ali Town", "Al‑Kareem City", "Al‑Mansoora Housing Society", "Al‑Shafee Town", "ASC Cooperative Housing Society Phase 2", "Ashraf Town", "Azam Gardens", "Bangla Abadi", "Basti Raja", "Canal View Housing Scheme", "Canal View Phase II", "Chabba Sindhwan", "Citi Housing Society AA Extension", "Dalian Wali", "DC Colony", "Dehla Chattha", "Faiz‑e‑Alam Town", "Faysal Town", "Ferozwala Rd", "Garden City", "Garden Town (Phase‑III)", "Ghakka Mitter", "Ghala Mandi", "Gopipur", "Gujranwala", "Gulshan Town", "Habib Town", "Hasan Market", "Ittefaq Garden", "Jandiala Dhabwala", "Kale ki Mandi", "Kale Wala", "Khyaban-e-Muridke", "Kot Ahmad Shah", "Kot Khothray", "Kot Ladha", "Kot Mokhal", "Kot Qadir Bakhsh", "Kot Yousuf", "Kotli Kheran", "Kotli Mutwalian", "Kotli Waris", "Ladhewala Cheema,Gillwala", "Langianwali", "Masood Town", "Mianwali Bangla", "Model City", "Mohallah Peer Abdullah Shah", "Mohallah Shah Jamal", "Mohallah Shah Suleman", "Mohallah Taliyawala", "Mohallah Toheed Gunj", "Nadala Sandhuan", "Naddha", "Nizamabad", "Nokhar Town Centre", "Paharipur", "Rahwali Cantt", "Railway Colony", "Raja Village", "Rana", "Royal Palm City", "S.S. Garden Housing Scheme", "Sabri Town", "Salam City", "Satellite Town", "Sirawan", "Skikandar Pura", "Smart Housing", "Spire Premier Living", "Sukheki Mandi", "Sultan Residencia", "Supreme City,", "Taj Garden Housing Scheme", "Tanveer Colony", "Tega (Village)", "Thatta", "Town Centre", "Usman Garden", "Waleed Town", "WAPDA Town"] },
+      { id: 16, center: "Sialkot Service center", soldTo: "4000148", workCenter: "90013", city: "Sialkot", province: "Punjab", areas: ["Adalt Ghara", "Adda jamke cheema", "Aimnabad Road", "Alam Chowk", "Ali Pura", "Aman Chowk", "Badyana, Pholora", "Bahadar pura", "Bajwat", "Ban Bajwa", "Bathwalaa", "Bhabrewala", "Chaprar", "Chungi no 8", "City Housing", "Classwala", "Clock Tower", "College road", "Daak wala", "Darman", "Daska Road", "Defense Road", "Dhamthal", "Dileki sadri", "Domala", "Faisal Colony", "Fateh Garh", "Fawara Chowk", "Gala Mandi", "Haji Pura", "Hanter Pura", "Ikhlas pur", "Imam sb", "Jadrana Shareef", "kali suba", "Kot Abdullah", "Kotli Loharan", "Landhar", "Lundhar", "Mandi thro", "Manga Pull", "Model Town", "Mor Masjid", "Muhallah Kokhra", "Mujahid Road", "Naina kot", "Noor Kot", "Noul Mor", "Paka gahara", "Paki Kotli", "Pilowali", "Pindi Bori", "Pull Aik", "Qillahmadabad", "Rajia", "Rang Pura", "Raya khaas", "Rest House Chowk", "Sadar Bazar", "Said pur", "Sambriyal Road", "Sankhatra", "Shab pura", "Shazada phatak", "Sialkot cantt", "Tabliwala", "Talwandi Bhidran", "Tapyala Mor", "Ugoki Model Town", "Wada Bhai"] }
+    ];
+
+    let map, marker, boundaryLayer;
+
+    function init() {
+      renderSidebar();
+      updateStats();
+      initMap();
+      showDashboard();
+    }
+    function showDashboard() {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-dashboard').classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelector('.nav-item[onclick="showDashboard()"]').classList.add('active');
+
+      // Reset search and show default state
+      document.getElementById('searchInput').value = '';
+      handleSearch();
+    }
+
+    function initMap() {
+      try {
+        map = L.map('map', {
+          zoomControl: false,
+          scrollWheelZoom: true
+        }).setView([30.3753, 69.3451], 6);
+
+        // Fetching pure Google Maps tiles to avoid watermark and error overlays
+        L.tileLayer('https://mt0.google.com/vt/lyrs=m&hl=en&x={x}&y={y}&z={z}', {
+          attribution: 'Map data © Google',
+          maxZoom: 20
+        }).addTo(map);
+
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+      } catch (e) {
+        console.error("Map failed:", e);
+        document.getElementById('map').innerHTML = '<div style="padding: 2rem; text-align: center; color: var(--muted);">Map service unavailable.</div>';
+      }
+    }
+
+    async function updateMap(location, city, isBranch = false) {
+      if (!map) return;
+      const prefix = isBranch ? "Orient Electronics " : "";
+      const query = `${prefix}${location}, ${city}, Pakistan`;
+
+      try {
+        const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&polygon_geojson=1&q=${encodeURIComponent(query)}`);
+        const data = await response.json();
+
+        if (data && data.length > 0) {
+          const lat = parseFloat(data[0].lat);
+          const lon = parseFloat(data[0].lon);
+
+          if (marker) map.removeLayer(marker);
+          if (boundaryLayer) map.removeLayer(boundaryLayer);
+
+          marker = L.marker([lat, lon]).addTo(map)
+            .bindPopup(`<div style="padding: 5px; font-family: 'Inter', sans-serif;"><b>${location}</b><br>${city}</div>`)
+            .openPopup();
+
+          // Draw Boundary if polygon exists
+          if (data[0].geojson) {
+            boundaryLayer = L.geoJSON(data[0].geojson, {
+              style: {
+                color: '#2563eb',
+                weight: 3,
+                opacity: 0.8,
+                fillColor: '#2563eb',
+                fillOpacity: 0.1
+              }
+            }).addTo(map);
+          }
+
+          map.setView([lat, lon], 14, { animate: true, duration: 1 });
+        } else {
+          const cityResponse = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(city + ", Pakistan")}`);
+          const cityData = await cityResponse.json();
+          if (cityData && cityData.length > 0) {
+            map.setView([cityData[0].lat, cityData[0].lon], 12);
+          }
+        }
+      } catch (error) {
+        console.error("Map Error:", error);
+      }
+    }
+
+    function showDashboard() {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-dashboard').classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelector('.nav-item[onclick="showDashboard()"]').classList.add('active');
+
+      // Reset search and show default state
+      document.getElementById('searchInput').value = '';
+      handleSearch();
+    }
+
+    function showAllAreas() {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-all-areas').classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelector('.nav-item[onclick="showAllAreas()"]').classList.add('active');
+
+      const allAreas = [];
+      DATA.forEach(d => {
+        d.areas.forEach(a => {
+          allAreas.push({ name: a, center: d.center, city: d.city, branchId: d.id });
+        });
+      });
+      allAreas.sort((a, b) => a.name.localeCompare(b.name));
+
+      const container = document.getElementById('allAreasList');
+      container.innerHTML = allAreas.map(a => {
+        const areaIndex = DATA.find(d => d.id === a.branchId).areas.indexOf(a.name);
+        return `
+        <div style="margin-bottom: 0.5rem; font-size: 0.85rem; break-inside: avoid; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem;">
+          <div>
+            <span style="font-weight: 700; color: var(--primary);">${a.name}</span>
+            <div style="font-size: 0.7rem; color: var(--muted);">${a.city} (${a.center})</div>
+          </div>
+          <button onclick="removeAreaFromList(${a.branchId}, ${areaIndex})" style="background: rgba(239, 68, 68, 0.1); border: none; color: #ef4444; width: 24px; height: 24px; border-radius: 5px; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center;" title="Remove Area">🗑️</button>
+        </div>
+      `}).join('');
+    }
+
+    function showBranchDirectory() {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-branch-directory').classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelector('.nav-item[onclick="showBranchDirectory()"]').classList.add('active');
+
+      renderBranchDirectory();
+    }
+
+    function renderBranchDirectory() {
+      const container = document.getElementById('branchDirectoryList');
+      container.innerHTML = DATA.map(b => `
+        <div class="center-card" style="padding: 1.5rem; cursor: pointer; border-left: 4px solid var(--accent); display: block; animation: slideUp 0.3s ease-out forwards;" onclick="toggleBranchDetails(${b.id})">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="color: var(--accent); font-size: 0.75rem; font-weight: 800; text-transform: uppercase;">${b.city}</div>
+              <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--primary); margin: 0;">${b.center}</h3>
+            </div>
+            <div style="font-size: 1.2rem; color: var(--muted); transition: transform 0.2s;" id="toggle-icon-${b.id}">▼</div>
+          </div>
+          <div id="branch-details-${b.id}" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); cursor: default;" onclick="event.stopPropagation()">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+              <div>
+                <strong style="color: var(--primary); font-size: 0.9rem; display: block; margin-bottom: 0.5rem;">📞 Contact Numbers</strong>
+                <ul style="list-style: none; padding: 0; margin: 0; color: var(--text); font-size: 0.85rem;">
+                  <li style="margin-bottom: 0.4rem; background: #f8fafc; padding: 0.5rem; border-radius: 0.5rem;"><span style="font-weight: 600; color: var(--primary);">BM:</span> ${b.bmNumber || '<span style="color:var(--muted); font-style:italic;">Not added</span>'}</li>
+                  <li style="margin-bottom: 0.4rem; background: #f8fafc; padding: 0.5rem; border-radius: 0.5rem;"><span style="font-weight: 600; color: var(--primary);">Supervisor:</span> ${b.supervisorNumber || '<span style="color:var(--muted); font-style:italic;">Not added</span>'}</li>
+                  <li style="margin-bottom: 0.4rem; background: #f8fafc; padding: 0.5rem; border-radius: 0.5rem;"><span style="font-weight: 600; color: var(--primary);">SAP User:</span> ${b.sapUserNumber || '<span style="color:var(--muted); font-style:italic;">Not added</span>'}</li>
+                  <li style="margin-bottom: 0.4rem; background: #f8fafc; padding: 0.5rem; border-radius: 0.5rem;"><span style="font-weight: 600; color: var(--primary);">Store In-charge:</span> ${b.storeInchargeNumber || '<span style="color:var(--muted); font-style:italic;">Not added</span>'}</li>
+                </ul>
+              </div>
+              <div>
+                <strong style="color: var(--primary); font-size: 0.9rem; display: block; margin-bottom: 0.5rem;">📧 Email Addresses</strong>
+                <ul style="list-style: none; padding: 0; margin: 0 0 1rem 0; color: var(--text); font-size: 0.85rem;">
+                  <li style="margin-bottom: 0.4rem; background: #f8fafc; padding: 0.5rem; border-radius: 0.5rem;"><span style="font-weight: 600; color: var(--primary);">BM:</span> ${b.bmEmail || '<span style="color:var(--muted); font-style:italic;">Not added</span>'}</li>
+                  <li style="margin-bottom: 0.4rem; background: #f8fafc; padding: 0.5rem; border-radius: 0.5rem;"><span style="font-weight: 600; color: var(--primary);">Supervisor:</span> ${b.supervisorEmail || '<span style="color:var(--muted); font-style:italic;">Not added</span>'}</li>
+                  <li style="margin-bottom: 0.4rem; background: #f8fafc; padding: 0.5rem; border-radius: 0.5rem;"><span style="font-weight: 600; color: var(--primary);">SAP User:</span> ${b.sapUserEmail || '<span style="color:var(--muted); font-style:italic;">Not added</span>'}</li>
+                  <li style="margin-bottom: 0.4rem; background: #f8fafc; padding: 0.5rem; border-radius: 0.5rem;"><span style="font-weight: 600; color: var(--primary);">Store In-charge:</span> ${b.storeInchargeEmail || '<span style="color:var(--muted); font-style:italic;">Not added</span>'}</li>
+                </ul>
+                
+                <strong style="color: var(--primary); font-size: 0.9rem; display: block; margin-bottom: 0.5rem;">📍 Complete Address</strong>
+                <div style="background: #f8fafc; padding: 0.5rem; border-radius: 0.5rem; color: var(--text); font-size: 0.85rem; white-space: pre-wrap; line-height: 1.4;">${b.address || '<span style="color:var(--muted); font-style:italic;">Not added</span>'}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleBranchDetails(id) {
+      const details = document.getElementById(`branch-details-${id}`);
+      const icon = document.getElementById(`toggle-icon-${id}`);
+      if (details.style.display === 'none') {
+        details.style.display = 'block';
+        icon.style.transform = 'rotate(180deg)';
+      } else {
+        details.style.display = 'none';
+        icon.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    function removeAreaFromList(id, areaIndex) {
+      if (!confirm("Are you sure you want to remove this area?")) return;
+      const b = DATA.find(d => d.id === id);
+      if (b) {
+        b.areas.splice(areaIndex, 1);
+        updateStats();
+        renderSidebar();
+        showAllAreas();
+      }
+    }
+
+    function showAddArea() {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-add-area').classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelector('.nav-item[onclick="showAddArea()"]').classList.add('active');
+
+      const select = document.getElementById('addAreaBranch');
+      select.innerHTML = DATA.map(b => `<option value="${b.id}">${b.center} (${b.city})</option>`).join('');
+    }
+
+    function showAddBranch() {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-add-branch').classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelector('.nav-item[onclick="showAddBranch()"]').classList.add('active');
+    }
+
+    function showBranchNumbers() {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-branch-numbers').classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelector('.nav-item[onclick="showBranchNumbers()"]').classList.add('active');
+
+      const select = document.getElementById('branchNumbersSelect');
+      select.innerHTML = '<option value="">-- Select Branch --</option>' + DATA.map(b => `<option value="${b.id}">${b.center} (${b.city})</option>`).join('');
+      clearBranchNumbersFields();
+    }
+
+    function showBranchEmails() {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-branch-emails').classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelector('.nav-item[onclick="showBranchEmails()"]').classList.add('active');
+
+      const select = document.getElementById('branchEmailsSelect');
+      select.innerHTML = '<option value="">-- Select Branch --</option>' + DATA.map(b => `<option value="${b.id}">${b.center} (${b.city})</option>`).join('');
+      clearBranchEmailsFields();
+    }
+
+    function showBranchAddresses() {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-branch-addresses').classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.querySelector('.nav-item[onclick="showBranchAddresses()"]').classList.add('active');
+
+      const select = document.getElementById('branchAddressesSelect');
+      select.innerHTML = '<option value="">-- Select Branch --</option>' + DATA.map(b => `<option value="${b.id}">${b.center} (${b.city})</option>`).join('');
+      document.getElementById('branchAddress').value = '';
+    }
+
+    function loadBranchNumbers() {
+      const id = document.getElementById('branchNumbersSelect').value;
+      if (!id) { clearBranchNumbersFields(); return; }
+      const b = DATA.find(d => d.id == id);
+      document.getElementById('bmNumber').value = b.bmNumber || '';
+      document.getElementById('supervisorNumber').value = b.supervisorNumber || '';
+      document.getElementById('sapUserNumber').value = b.sapUserNumber || '';
+      document.getElementById('storeInchargeNumber').value = b.storeInchargeNumber || '';
+    }
+
+    function clearBranchNumbersFields() {
+      document.getElementById('bmNumber').value = '';
+      document.getElementById('supervisorNumber').value = '';
+      document.getElementById('sapUserNumber').value = '';
+      document.getElementById('storeInchargeNumber').value = '';
+    }
+
+    function saveBranchNumbers() {
+      const id = document.getElementById('branchNumbersSelect').value;
+      if (!id) return alert('Please select a branch first.');
+      const b = DATA.find(d => d.id == id);
+      b.bmNumber = document.getElementById('bmNumber').value.trim();
+      b.supervisorNumber = document.getElementById('supervisorNumber').value.trim();
+      b.sapUserNumber = document.getElementById('sapUserNumber').value.trim();
+      b.storeInchargeNumber = document.getElementById('storeInchargeNumber').value.trim();
+      alert('Branch numbers saved successfully!');
+      if (document.getElementById('searchInput').value.trim()) handleSearch();
+      renderBranchDirectory();
+    }
+
+    function loadBranchEmails() {
+      const id = document.getElementById('branchEmailsSelect').value;
+      if (!id) { clearBranchEmailsFields(); return; }
+      const b = DATA.find(d => d.id == id);
+      document.getElementById('bmEmail').value = b.bmEmail || '';
+      document.getElementById('supervisorEmail').value = b.supervisorEmail || '';
+      document.getElementById('sapUserEmail').value = b.sapUserEmail || '';
+      document.getElementById('storeInchargeEmail').value = b.storeInchargeEmail || '';
+    }
+
+    function clearBranchEmailsFields() {
+      document.getElementById('bmEmail').value = '';
+      document.getElementById('supervisorEmail').value = '';
+      document.getElementById('sapUserEmail').value = '';
+      document.getElementById('storeInchargeEmail').value = '';
+    }
+
+    function saveBranchEmails() {
+      const id = document.getElementById('branchEmailsSelect').value;
+      if (!id) return alert('Please select a branch first.');
+      const b = DATA.find(d => d.id == id);
+      b.bmEmail = document.getElementById('bmEmail').value.trim();
+      b.supervisorEmail = document.getElementById('supervisorEmail').value.trim();
+      b.sapUserEmail = document.getElementById('sapUserEmail').value.trim();
+      b.storeInchargeEmail = document.getElementById('storeInchargeEmail').value.trim();
+      alert('Branch emails saved successfully!');
+      if (document.getElementById('searchInput').value.trim()) handleSearch();
+      renderBranchDirectory();
+    }
+
+    function loadBranchAddresses() {
+      const id = document.getElementById('branchAddressesSelect').value;
+      if (!id) { document.getElementById('branchAddress').value = ''; return; }
+      const b = DATA.find(d => d.id == id);
+      document.getElementById('branchAddress').value = b.address || '';
+    }
+
+    function saveBranchAddresses() {
+      const id = document.getElementById('branchAddressesSelect').value;
+      if (!id) return alert('Please select a branch first.');
+      const b = DATA.find(d => d.id == id);
+      b.address = document.getElementById('branchAddress').value.trim();
+      alert('Branch address saved successfully!');
+      if (document.getElementById('searchInput').value.trim()) handleSearch();
+    }
+
+    function processAddArea() {
+      const branchId = parseInt(document.getElementById('addAreaBranch').value);
+      const name = document.getElementById('newAreaName').value.trim();
+      if (!name) return alert("Please enter area name");
+
+      const branch = DATA.find(b => b.id === branchId);
+      branch.areas.push(name);
+      branch.areas.sort();
+      alert(`Success! "${name}" added to ${branch.center}`);
+      document.getElementById('newAreaName').value = '';
+      updateStats();
+      renderSidebar();
+      showDashboard();
+    }
+
+    function processAddBranch() {
+      const name = document.getElementById('newBranchName').value.trim();
+      const city = document.getElementById('newBranchCity').value.trim();
+      const prov = document.getElementById('newBranchProvince').value.trim();
+      const sold = document.getElementById('newBranchSoldTo').value.trim();
+      const wc = document.getElementById('newBranchWC').value.trim();
+
+      if (!name || !city || !prov || !sold || !wc) return alert("Please fill all fields");
+
+      const newId = DATA.length;
+      DATA.push({
+        id: newId,
+        center: name,
+        soldTo: sold,
+        workCenter: wc,
+        city: city,
+        province: prov,
+        areas: []
+      });
+
+      alert(`Branch "${name}" registered successfully!`);
+      updateStats();
+      renderSidebar();
+      showDashboard();
+    }
+
+
+    function quickAddArea(id) {
+      const input = document.getElementById(`quickAddArea-${id}`);
+      const name = input.value.trim();
+      if (!name) return alert("Please enter an area name.");
+
+      const b = DATA.find(d => d.id === id);
+      if (b) {
+        if (b.areas.includes(name)) return alert("Area already exists in this branch!");
+        b.areas.push(name);
+        b.areas.sort((x, y) => x.localeCompare(y));
+        updateStats();
+        renderSidebar();
+
+        // Re-open sidebar section
+        document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+        const navItem = document.getElementById(`nav-${id}`);
+        if (navItem) navItem.classList.add('active');
+        const areaList = document.getElementById(`sidebar-areas-${id}`);
+        if (areaList) areaList.style.display = 'block';
+
+        // Re-render
+        const q = document.getElementById('searchInput').value.toLowerCase().trim();
+        if (q) {
+          handleSearch();
+        } else {
+          renderResults([b], "");
+        }
+      }
+    }
+
+    function removeArea(id, areaIndex) {
+      if (!confirm("Are you sure you want to remove this area?")) return;
+      const b = DATA.find(d => d.id === id);
+      if (b) {
+        b.areas.splice(areaIndex, 1);
+        updateStats();
+        renderSidebar();
+
+        // Re-open sidebar section
+        document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+        const navItem = document.getElementById(`nav-${id}`);
+        if (navItem) navItem.classList.add('active');
+        const areaList = document.getElementById(`sidebar-areas-${id}`);
+        if (areaList) areaList.style.display = 'block';
+
+        // Re-render
+        const q = document.getElementById('searchInput').value.toLowerCase().trim();
+        if (q) {
+          handleSearch();
+        } else {
+          renderResults([b], "");
+        }
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('stat-centers').innerText = DATA.length;
+      document.getElementById('stat-areas').innerText = DATA.reduce((s, d) => s + d.areas.length, 0);
+      document.getElementById('stat-cities').innerText = new Set(DATA.map(d => d.city)).size;
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebarNav');
+      const provinces = [...new Set(DATA.map(d => d.province))];
+      nav.innerHTML = provinces.map(p => `
+        <div class="nav-group">
+          <div class="nav-label">${p}</div>
+          ${DATA.filter(d => d.province === p).map(b => `
+            <div class="nav-item" onclick="selectBranch(${b.id})" id="nav-${b.id}">🏢 ${b.center}</div>
+            <div id="sidebar-areas-${b.id}" style="display: none; padding: 0.8rem; font-size: 0.75rem; color: rgba(255,255,255,0.8); max-height: 250px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 0 0 1rem 1rem; margin-top: -0.4rem; margin-bottom: 0.6rem;">
+              
+              <div style="display: flex; gap: 5px; margin-bottom: 10px;">
+                <input type="text" id="sideAddArea-${b.id}" placeholder="New area..." style="flex:1; padding: 6px; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; font-size: 0.75rem; outline: none; background: rgba(255,255,255,0.1); color: white;">
+                <button onclick="sideAddArea(${b.id})" style="background: var(--accent); border: none; color: white; border-radius: 4px; padding: 0 10px; cursor: pointer; font-weight: bold;">Add</button>
+              </div>
+
+              ${b.areas.map((a, i) => `
+                <div style="padding: 0.4rem 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.02); margin-bottom: 2px; border-radius: 4px;">
+                  <span>${a}</span>
+                  <button onclick="removeArea(${b.id}, ${i})" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 0.9rem; padding: 2px 5px; border-radius: 3px;" title="Remove Area" onmouseover="this.style.background='rgba(239, 68, 68, 0.2)'" onmouseout="this.style.background='none'">🗑️</button>
+                </div>
+              `).join('')}
+              ${b.areas.length === 0 ? `<div style="padding: 0.5rem; font-style: italic; text-align: center; color: rgba(255,255,255,0.4);">No areas</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    function sideAddArea(id) {
+      const input = document.getElementById(`sideAddArea-${id}`);
+      if (!input) return;
+      const name = input.value.trim();
+      if (!name) return alert("Please enter an area name.");
+
+      const b = DATA.find(d => d.id === id);
+      if (b) {
+        if (b.areas.includes(name)) return alert("Area already exists in this branch!");
+        b.areas.push(name);
+        b.areas.sort((x, y) => x.localeCompare(y));
+        updateStats();
+        renderSidebar();
+
+        // Re-open
+        document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+        const navItem = document.getElementById(`nav-${id}`);
+        if (navItem) navItem.classList.add('active');
+        const areaList = document.getElementById(`sidebar-areas-${id}`);
+        if (areaList) areaList.style.display = 'block';
+
+        const q = document.getElementById('searchInput').value.toLowerCase().trim();
+        if (q) handleSearch();
+        else renderResults([b], "");
+      }
+    }
+
+    function handleSearch() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const area = document.getElementById('mainArea');
+      const clearBtn = document.getElementById('clearBtn');
+
+      clearBtn.style.display = q ? 'flex' : 'none';
+
+      if (!q) {
+        area.innerHTML = `
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; animation: fadeIn 0.5s ease-out;">
+            <div style="grid-column: 1 / -1; background: var(--primary); color: white; padding: 2.5rem; border-radius: 2.5rem; text-align: center; margin-bottom: 1rem; box-shadow: 0 20px 40px rgba(11, 30, 61, 0.15);">
+               <h2 style="font-size: 2.5rem; font-weight: 900; margin-bottom: 0.8rem; letter-spacing: -1px;">Orient Coverage Network</h2>
+               <p style="opacity: 0.8; font-size: 1.1rem; max-width: 600px; margin: 0 auto;">Explore our widespread network of ${DATA.length} service centers and over 1,500+ mapped areas across Pakistan.</p>
+               <div style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: center;">
+                 <button class="btn-action" style="background: white; color: var(--primary);" onclick="showAllAreas()">📍 View All Areas List</button>
+                 <button class="btn-action" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);" onclick="renderResults(DATA, '')">🏢 All Service Centers</button>
+               </div>
+            </div>
+            ${DATA.slice(0, 4).map(b => `
+              <div class="center-card" onclick="selectBranch(${b.id})" style="padding: 2rem; border-radius: 2rem;">
+                <div style="font-size: 0.8rem; font-weight: 900; color: var(--accent); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 1px;">${b.city}</div>
+                <h4 style="font-size: 1.4rem; font-weight: 800; color: var(--primary); margin-bottom: 1rem;">${b.center}</h4>
+                <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--muted); font-weight: 600;">
+                  <span>📍</span> ${b.areas.length} Areas Covered
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+        return;
+      }
+
+      const res = DATA.map(b => {
+        const matched = b.areas.filter(a => a.toLowerCase().includes(q));
+        return { ...b, matched };
+      }).filter(b =>
+        b.center.toLowerCase().includes(q) ||
+        b.city.toLowerCase().includes(q) ||
+        b.matched.length > 0
+      );
+
+      renderResults(res, q);
+    }
+
+    function clearSearch() {
+      document.getElementById('searchInput').value = '';
+      handleSearch();
+    }
+
+    function renderResults(res, q) {
+      const area = document.getElementById('mainArea');
+      if (res.length === 0) {
+        area.innerHTML = `
+          <div style="text-align:center; padding: 4rem 2rem;">
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🔍</div>
+            <h3 style="color: var(--primary); font-weight: 900;">No results found for "${q}"</h3>
+            <p style="color: var(--muted); margin-top: 0.5rem;">Check spelling or try a different area name.</p>
+          </div>`;
+        return;
+      }
+
+      const isSearch = !!q;
+      const mapLocation = q || res[0].center;
+      updateMap(mapLocation, res[0].city, !isSearch);
+
+      let html = "";
+      if (q) {
+        html += `
+          <div class="result-header">
+            <h2>Detailed Results</h2>
+            <span style="font-size: 0.85rem; font-weight: 800; color: white; background: var(--accent); padding: 0.4rem 1rem; border-radius: 2rem;">${res.length} Branch(es) Found</span>
+          </div>`;
+      }
+
+      html += res.map(r => {
+        const exactMatch = r.matched.length > 0 ? r.matched[0] : null;
+        return `
+        <div class="center-card" style="border-left: 6px solid var(--accent);">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+            <div style="flex: 1;">
+              <div style="color: var(--accent); font-size: 0.8rem; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.4rem;">${r.province} • ${r.city}</div>
+              <h3 style="font-size: 1.8rem; font-weight: 900; color: var(--primary); line-height: 1.1;">${r.center}</h3>
+              ${r.address ? `<div style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--muted);"><span style="font-weight:700;">Address:</span> ${r.address}</div>` : ''}
+              ${(r.bmEmail || r.supervisorEmail || r.sapUserEmail || r.storeInchargeEmail) ? `
+              <div style="margin-top: 0.5rem; display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.8rem; background: rgba(0,0,0,0.02); padding: 0.6rem; border-radius: 0.5rem;">
+                ${r.bmEmail ? `<div><span style="font-weight:700; color: var(--primary);">BM Email:</span> ${r.bmEmail}</div>` : ''}
+                ${r.supervisorEmail ? `<div><span style="font-weight:700; color: var(--primary);">Sup Email:</span> ${r.supervisorEmail}</div>` : ''}
+                ${r.sapUserEmail ? `<div><span style="font-weight:700; color: var(--primary);">SAP Email:</span> ${r.sapUserEmail}</div>` : ''}
+                ${r.storeInchargeEmail ? `<div><span style="font-weight:700; color: var(--primary);">Store Email:</span> ${r.storeInchargeEmail}</div>` : ''}
+              </div>` : ''}
+              ${(r.bmNumber || r.supervisorNumber || r.sapUserNumber || r.storeInchargeNumber) ? `
+              <div style="margin-top: 0.5rem; display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.8rem; background: rgba(0,0,0,0.02); padding: 0.6rem; border-radius: 0.5rem;">
+                ${r.bmNumber ? `<div><span style="font-weight:700; color: var(--primary);">BM:</span> ${r.bmNumber}</div>` : ''}
+                ${r.supervisorNumber ? `<div><span style="font-weight:700; color: var(--primary);">Sup:</span> ${r.supervisorNumber}</div>` : ''}
+                ${r.sapUserNumber ? `<div><span style="font-weight:700; color: var(--primary);">SAP:</span> ${r.sapUserNumber}</div>` : ''}
+                ${r.storeInchargeNumber ? `<div><span style="font-weight:700; color: var(--primary);">Store:</span> ${r.storeInchargeNumber}</div>` : ''}
+              </div>` : ''}
+              ${exactMatch ? `<div style="margin-top: 0.8rem; display: inline-flex; align-items: center; gap: 0.5rem; background: #dcfce7; color: #166534; padding: 0.4rem 0.8rem; border-radius: 0.5rem; font-size: 0.85rem; font-weight: 800;">✨ Matched Area: ${exactMatch}</div>` : ''}
+            </div>
+            <div style="background: linear-gradient(135deg, #0b1e3d 0%, #1e293b 100%); color: white; padding: 1.5rem; border-radius: 2rem; text-align: center; min-width: 180px; box-shadow: 0 15px 30px rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1);">
+              <div style="font-size: 0.75rem; font-weight: 800; color: #60a5fa; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 2px;">Sold-To ID</div>
+              <div style="font-size: 1.8rem; font-weight: 900; letter-spacing: 2px; margin-bottom: 1rem; color: #ffffff; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">${r.soldTo}</div>
+              <div style="background: rgba(255,255,255,0.08); padding: 0.6rem; border-radius: 1rem; border: 1px solid rgba(255,255,255,0.1);">
+                <div style="font-size: 0.65rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 0.2rem;">Work Center</div>
+                <div style="font-size: 1rem; font-weight: 800; color: #f8fafc;">${r.workCenter}</div>
+              </div>
+            </div>
+          </div>
+          
+          <div style="background: #f8fafc; border: 1px solid var(--border); padding: 1.25rem; border-radius: 1.25rem; margin-bottom: 1.5rem;">
+            <div style="font-size: 0.8rem; font-weight: 800; color: var(--primary); margin-bottom: 0.8rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span>📍</span> ALL COVERED AREAS IN THIS BRANCH (${r.areas.length})
+              </div>
+              <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <input type="text" id="quickAddArea-${r.id}" placeholder="Add new area..." style="padding: 0.5rem 0.8rem; border: 1px solid var(--border); border-radius: 0.5rem; font-size: 0.8rem; outline: none; width: 180px;">
+                <button onclick="quickAddArea(${r.id})" style="background: var(--accent); color: white; border: none; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.8rem; font-weight: bold; transition: 0.2s;">Add Area</button>
+              </div>
+            </div>
+            <div class="area-container">
+              ${r.areas.map((a, index) => `
+                <span class="area-tag ${q && a.toLowerCase().includes(q) ? 'matched' : ''}" style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                  ${a}
+                  <button onclick="removeArea(${r.id}, ${index})" style="background: none; border: none; color: #ef4444; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem;" title="Remove Area">🗑️</button>
+                </span>
+              `).join('')}
+              ${r.areas.length === 0 ? `<div style="color: var(--muted); font-size: 0.85rem; font-style: italic; padding: 0.5rem;">No areas registered for this branch.</div>` : ''}
+            </div>
+          </div>
+          
+          <div style="display: flex; gap: 1rem;">
+            <button class="btn-action" style="padding: 1rem; flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.5rem;" onclick="updateMap('${q || r.center}', '${r.city}', ${!q})">
+              <span>🗺️</span> View on Map
+            </button>
+            <button class="btn-action" style="padding: 1rem; flex: 1; background: #e2e8f0; color: var(--primary); display: flex; align-items: center; justify-content: center; gap: 0.5rem;" onclick="copyDetails('${r.center}', '${r.soldTo}', '${r.workCenter}')">
+              <span>📋</span> Copy Details
+            </button>
+          </div>
+        </div>
+      `}).join('');
+
+      area.innerHTML = html;
+    }
+
+    function copyDetails(center, soldTo, workCenter) {
+      const text = `Branch: ${center}\nSold-To ID: ${soldTo}\nWork Center: ${workCenter}`;
+      navigator.clipboard.writeText(text).then(() => {
+        alert("Branch details copied successfully!");
+      });
+    }
+
+    function selectBranch(id) {
+      const b = DATA.find(d => d.id === id);
+      const navItem = document.getElementById(`nav-${id}`);
+      const areaList = document.getElementById(`sidebar-areas-${id}`);
+      const isAlreadyOpen = areaList && areaList.style.display === 'block';
+
+      document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('[id^="sidebar-areas-"]').forEach(e => e.style.display = 'none');
+
+      if (!isAlreadyOpen) {
+        if (navItem) navItem.classList.add('active');
+        if (areaList) areaList.style.display = 'block';
+        updateMap(b.center, b.city, true);
+        renderResults([b], "");
+      } else {
+        // If clicking the same branch, close the area dropdown but keep branch active
+        if (navItem) navItem.classList.add('active');
+      }
+    }
+
+    function downloadKPI() {
+      let csv = "Branch,SoldTo,City,Province,Areas\n";
+      DATA.forEach(d => { csv += `"${d.center}","${d.soldTo}","${d.city}","${d.province}","${d.areas.length} Areas"\n`; });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.setAttribute('download', 'Orient_Branch_Data.csv');
+      a.click();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+
+</html>
